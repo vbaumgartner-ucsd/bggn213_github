@@ -1,0 +1,205 @@
+---
+title: "Class05: Data Visualization with ggplot"
+author: "Vesta Baumgartner (TSN 200477701)"
+format: pdf
+toc: true
+---
+
+## Background
+
+Today we are going to learn all about the **ggplot** package in R.
+
+There are tons of graphics packages in R. These include "base R graphics" (like the `plot()` function we used last day) and add on packages like **ggplot**.
+
+### Comparing base graphics with ggplot
+
+We can use the in-built data frame `cars` to play with plotting:
+
+```{r}
+head(cars)
+```
+
+```{r}
+plot(cars)
+```
+Now with ggplot:
+First I need to install the package with `install.packages()`
+
+>I do not want to run `install.packages("ggplot")` in my quarto document as a codechunk as this will result in re-installing the package every time I render my report.
+
+Everytime i want to use a function from a given package, I need to load it up with a `library()` call:
+
+```{r}
+library(ggplot2)
+ggplot(cars)
+```
+
+Every ggplot needs at least 3 things:
+
+- the **data** (data.frame we want to plot from)
+- the **aesthetics** (how the columns of the data map to the plot)
+- the **geom** (how you want the plot drawn, points, lines, etc.)
+
+```{r}
+ggplot(data=cars) + 
+  aes(x=speed, y=dist) +
+  geom_point() +
+  geom_smooth(method='lm') +
+  theme_bw() +
+  labs(x="Speed (MPH)",
+       y="Stopping Distance (ft)",
+       title="Silly Plot of Stopping Distances")
+```
+
+ggplot takes a few more lines to get started compared to base R (need to specify the data, aesthetic, and geometry), but it's more easily customizable down the line.
+
+
+## Gene Expression Plot
+
+Read the data from online:
+
+```{r}
+url <- "https://bioboot.github.io/bimm143_S20/class-material/up_down_expression.txt"
+genes <- read.delim(url)
+head(genes)
+```
+
+```{r}
+ggplot(genes) +
+  aes(x=Condition1, y=Condition2, col=State) +
+  geom_point()
+```
+
+> Q. How many genes are in this dataset?
+
+```{r}
+nrow(genes)
+```
+
+
+
+> Q. How many are "up" regulated? We can find this two ways: first by making a table, then by summing
+
+```{r}
+table(genes$State)
+```
+```{r}
+sum( genes$State == "up")
+```
+
+> Q. what percentage of genes are "down" regulated?
+
+```{r}
+n.down <- sum( genes$State == "down")
+n.total <- nrow(genes)
+
+ans <- round( n.down/n.total *100, 4)
+ans
+```
+
+The percentage of down genes is `r ans` % and that is shown in colors here...
+```{r}
+ggplot(genes) +
+  aes(x=Condition1, y=Condition2, col=State) +
+  geom_point() +
+  scale_colour_manual( values=c("blue", "gray", "red") )
+```
+
+> change the labels and while we're at it, we'll assign the plot to an object so it's easier to make small adjustments.
+
+```{r}
+myplot <- ggplot(genes) +
+  aes(x=Condition1, y=Condition2, col=State) +
+  geom_point() +
+  scale_colour_manual( values=c("blue", "gray", "red") ) +
+  labs(title="Gene Expression Changes Upon Drug Treatment",
+       x="Control (no drug) ",
+       y="Drug Treatment")
+
+myplot
+```
+
+We can install extra packages with `install.packages()` like theme packages for spongebob colors or more useful ones like **patchwork** for combining plots:
+
+```{r}
+library(patchwork)
+
+# Setup some example plots 
+p1 <- ggplot(mtcars) + geom_point(aes(mpg, disp))
+p2 <- ggplot(mtcars) + geom_boxplot(aes(gear, disp, group = gear))
+p3 <- ggplot(mtcars) + geom_smooth(aes(disp, qsec))
+p4 <- ggplot(mtcars) + geom_bar(aes(carb))
+
+# Use patchwork to combine them here:
+(p1 | p2 | p3) /
+      p4
+```
+```{r}
+myplot +
+    facet_wrap(~State)
+```
+
+## The GapMinder data
+
+The gapminder dataset is rather famous and has lots of stuff we can plot.
+
+```{r}
+# File location online
+url <- "https://raw.githubusercontent.com/jennybc/gapminder/master/inst/extdata/gapminder.tsv"
+
+gapminder <- read.delim(url)
+```
+
+
+Have a wee peak:
+```{r}
+head(gapminder)
+```
+
+
+>Q. How many data entries are there in this dataset?
+
+```{r}
+nrow(gapminder)
+```
+
+
+>Q. How many countries are in this dataset?
+
+```{r}
+length(unique(gapminder$country))
+```
+
+>Q. Plot life expectancy against GDP of population
+
+```{r}
+ggplot(gapminder) +
+  aes(gdpPercap, lifeExp) +
+  geom_point(alpha=0.2)
+```
+
+Add some color...
+
+```{r}
+ggplot(gapminder) +
+  aes(gdpPercap, lifeExp, col=continent) +
+  geom_point() +
+  facet_wrap(~continent)
+```
+
+Histograms of 
+```{r}
+ggplot(gapminder)+
+  aes(lifeExp, fill=continent)+
+  geom_histogram()
+```
+
+
+Make it a boxplot:
+
+```{r}
+ggplot(gapminder)+
+  aes(x=lifeExp, continent, fill=continent)+
+  geom_boxplot()
+```
+
