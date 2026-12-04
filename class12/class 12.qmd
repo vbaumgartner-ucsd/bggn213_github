@@ -1,0 +1,290 @@
+---
+title: "Class 12: RNA seq with DESeq2"
+author: "Vesta Baumgartner (TSN 200477701)"
+format: pdf
+---
+
+## Background
+
+
+## Data Import
+
+```{r}
+# read in the csv files
+counts <- read.csv("airway_scaledcounts.csv", row.names=1)
+metadata <-  read.csv("airway_metadata.csv")
+```
+
+
+```{r}
+head(counts)
+```
+```{r}
+head(metadata)
+```
+
+```{r}
+dim(counts)
+```
+
+> Q1. How many genes are in this dataset?
+
+```{r}
+nrow(counts)
+```
+
+
+38694
+
+> Q2. How many total samples (experiments) and of those how many "control" samples are there?
+
+```{r}
+metadata
+```
+
+```{r}
+nrow(metadata)
+```
+
+to see number of controls
+```{r}
+table(metadata$dex)
+```
+ 
+another way to see the number of controls:
+```{r}
+sum( metadata$dex == "control" )
+```
+ 
+8 experiments and 4 controls
+
+## Analysis
+
+Let's extract out just the "control" samples and then separate data.frame with the "treated" samples.
+
+library(dplyr)
+control <- metadata %>% filter(dex=="control")
+control.counts <- counts %>% select(control$id) 
+control.mean <- rowSums(control.counts)/4
+head(control.mean)
+> Q3. How would you make the above code more robust? 
+
+This way is more robust when it comes to adding more samples:
+```{r}
+control.inds <- metadata$dex == "control"
+control.counts <- counts[ , control.inds]
+head(control.counts)
+```
+
+
+> Q4.Let's extract out just the "treated" samples now too.
+
+```{r}
+treated.inds <- metadata$dex == "treated"
+treated.counts <- counts[ , treated.inds]
+head(treated.counts)
+```
+
+```{r}
+control.means <- rowMeans(control.counts)
+treated.means <- rowMeans(treated.counts)
+
+meancounts <- data.frame(control.means, treated.means)
+head(meancounts)
+```
+
+>Q5. create a scatter plot showing the mean of the treated samples against the mean of the control samples. 
+
+```{r}
+plot(meancounts[, 1], meancounts[, 2], xlab = "Control", ylab = "Treated")
+```
+
+
+
+>Q6. Try plotting both axes on a log scale in both base R and ggplot
+
+```{r}
+plot(meancounts, log="xy")
+```
+
+```{r}
+library(ggplot2)
+
+ggplot(meancounts) + 
+    aes(control.means, treated.means) +
+    geom_point(alpha=0.2) +
+    scale_x_log10() +
+    scale_y_log10()
+
+```
+
+
+We often use the metric of "fold-change." This is the log fraction of treated over control 
+
+
+```{r}
+log2(40/20)
+```
+
+```{r}
+log2(10/20)
+```
+
+```{r}
+log2(80/20)
+```
+
+```{r}
+meancounts$log2fc <- log2(meancounts$treated.means/
+                          meancounts$control.means)
+head(meancounts)
+```
+
+The odd NaN and -Inf values in here are all due to the zero count genes that we need to remove before doing any real analysis - as we can't say anything about them anyway (we have no data for them!).
+
+```{r}
+to.keep <- rowSums( meancounts[, 1:2] ) > 10
+mycounts <- meancounts[to.keep, ]
+```
+
+> Q. How many genes do we have left after this filter?
+
+we have 16490 genes left after this filter. 
+
+```{r}
+dim(mycounts)
+```
+
+> Q8. How many genes are "up-regulated" with a log2fc >= +2?
+
+```{r}
+up.ind <- mycounts$log2fc >= 2
+sum(up.ind)
+```
+
+## DESeq analysis
+
+Ok let's do this properly and put some stats behind these numbers...
+
+```{r, message=FALSE}
+library(DESeq2)
+```
+
+For DESeq we need to supply 3 things in a very specific data structure:
+
+- countData (our counts)
+- colData (our metadata)
+- design (the setup of our experiments)
+
+```{r}
+dds <- DESeqDataSetFromMatrix(countData = counts,
+                              colData = metadata,
+                              design = ~dex)
+```
+
+```{r}
+dds <- DESeq(dds)
+```
+
+```{r}
+res <- results(dds)
+head(res)
+```
+
+If you do many, many tests, it increases the odds that one of your tests will be significant just due to random chance. An adjusted p-value accounts for the number of tests.
+
+For example, if we did 20,000 variations of a test, with a alpha threshold p-value of 0.05, which is typically considered significant, 1000 of those tests would seem significant even if they weren't.
+```{r}
+20000 * 0.05
+```
+
+## Save our results
+
+First, we'll save our results by using write csv
+
+```{r}
+write.csv(res, file="my_results.csv")
+```
+
+## Summary results figure
+
+A common summary figure combines log2 fold changes with adjusted P-values and is called a Volcano plot:
+
+The red lines will separate things that are highly upregulated or downregulated (to the left of the first line and to the right of the second line are high upregulated or low downregulated).
+
+```{r}
+ggplot(res) +
+    aes(log2FoldChange, -log(padj)) + 
+    geom_point() +
+    geom_vline(xintercept = c(+2, -2), col="red") +
+    geom_hline(yintercept = -log(0.5), col="red")
+```
+
+
+
+
+Let's add some color
+
+```{r}
+my_cols <- rep("gray", nrow(res))
+my_cols[ res$log2FoldChange >=2] <- "pink"
+my_cols[ res$log2FoldChange <=-2] <- "lightblue"
+my_cols[ res$padj > 0.05 ] <- "gray"
+
+ggplot(res) +
+    aes(log2FoldChange, -log(padj)) + 
+    geom_point() +
+    geom_vline(xintercept = c(+2, -2), col="red") +
+    geom_hline(yintercept = -log(0.5), col="red") + 
+    geom_point(color = my_cols)
+```
+
+
+## Adding annotation data
+
+```{r}
+library("AnnotationDbi")
+library("org.Hs.eg.db")
+```
+
+```{r}
+columns(org.Hs.eg.db)
+```
+
+```{r}
+res$symbol <- mapIds(org.Hs.eg.db,
+                     keys=row.names(res), # Our genenames
+                     keytype="ENSEMBL",        # The format of our genenames
+                     column="SYMBOL")          # The new format we want to add
+
+res$genename <- mapIds(org.Hs.eg.db,
+                     keys=row.names(res), # Our genenames
+                     keytype="ENSEMBL",        # The format of our genenames
+                     column="GENENAME")          # The new format we want to add
+
+res$entrez <- mapIds(org.Hs.eg.db,
+                     keys=row.names(res), # Our genenames
+                     keytype="ENSEMBL",        # The format of our genenames
+                     column="ENTREZID")          # The new format we want to add
+                     
+
+```
+
+```{r}
+write.csv(res, file="my_results_annotated.csv")
+```
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

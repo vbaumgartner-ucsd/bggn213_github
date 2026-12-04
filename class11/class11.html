@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.10.18">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="Vesta Baumgartner (TSN# 10902945)">
+
+<title>Class 11: AlphaFold structure prediction</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="class11_files/libs/clipboard/clipboard.min.js"></script>
+<script src="class11_files/libs/quarto-html/quarto.js" type="module"></script>
+<script src="class11_files/libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="class11_files/libs/quarto-html/popper.min.js"></script>
+<script src="class11_files/libs/quarto-html/tippy.umd.min.js"></script>
+<script src="class11_files/libs/quarto-html/anchor.min.js"></script>
+<link href="class11_files/libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="class11_files/libs/quarto-html/quarto-syntax-highlighting-64a204ab8560d761af7679ceaba22944.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="class11_files/libs/bootstrap/bootstrap.min.js"></script>
+<link href="class11_files/libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="class11_files/libs/bootstrap/bootstrap-917079515d91bccb85b543faf8aa8bb6.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="class11_files/libs/htmltools-fill-0.5.9/fill.css" rel="stylesheet">
+<script src="class11_files/libs/htmlwidgets-1.6.4/htmlwidgets.js"></script>
+<script src="class11_files/libs/NGLVieweR-2.5.0/./lib/NGL-2.5.0/ngl.js"></script>
+<script src="class11_files/libs/helperFunctions-1/./lib/helperFunctions.js"></script>
+<script src="class11_files/libs/NGLVieweR-binding-1.5.0/NGLVieweR.js"></script>
+
+
+</head>
+
+<body class="fullcontent quarto-light">
+
+<div id="quarto-content" class="page-columns page-rows-contents page-layout-article">
+
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Class 11: AlphaFold structure prediction</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    <div>
+    <div class="quarto-title-meta-heading">Author</div>
+    <div class="quarto-title-meta-contents">
+             <p>Vesta Baumgartner (TSN# 10902945) </p>
+          </div>
+  </div>
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="background" class="level2">
+<h2 class="anchored" data-anchor-id="background">Background</h2>
+<p>We ran AlphaFold2 from <a href="https://colab.research.google.com/github/sokrypton/ColabFold/blob/main/AlphaFold2.ipynb">colabfold</a></p>
+<p>We will:</p>
+<ol type="1">
+<li>Read all model AF2 files</li>
+<li>Calculate RMSD between all models</li>
+<li>Calculate RMSF between all residues</li>
+<li>Examine AF2 scores pLDDT and PAE</li>
+<li>Calculate residue conservation scores for all residues</li>
+</ol>
+<p>#HIV-Pr Monomer</p>
+<p>We get a zip archive file from colabfold that I have moved and unzipped in my project directory</p>
+</section>
+<section id="read-all-af2-models" class="level2">
+<h2 class="anchored" data-anchor-id="read-all-af2-models">1. Read all AF2 models</h2>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>model_dir <span class="ot">&lt;-</span> <span class="st">"hivpr_monomer_94b5b/"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>pdb_files <span class="ot">&lt;-</span> <span class="fu">list.files</span>(model_dir, <span class="at">pattern=</span><span class="st">".pdb"</span>, <span class="at">full.names=</span><span class="cn">TRUE</span>)</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>pdb_files</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "hivpr_monomer_94b5b//hivpr_monomer_94b5b_unrelaxed_rank_001_alphafold2_ptm_model_4_seed_000.pdb"
+[2] "hivpr_monomer_94b5b//hivpr_monomer_94b5b_unrelaxed_rank_002_alphafold2_ptm_model_5_seed_000.pdb"
+[3] "hivpr_monomer_94b5b//hivpr_monomer_94b5b_unrelaxed_rank_003_alphafold2_ptm_model_3_seed_000.pdb"
+[4] "hivpr_monomer_94b5b//hivpr_monomer_94b5b_unrelaxed_rank_004_alphafold2_ptm_model_1_seed_000.pdb"
+[5] "hivpr_monomer_94b5b//hivpr_monomer_94b5b_unrelaxed_rank_005_alphafold2_ptm_model_2_seed_000.pdb"</code></pre>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(bio3d)</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>pdbs <span class="ot">&lt;-</span> <span class="fu">pdbaln</span>(pdb_files, <span class="at">fit=</span>T, <span class="at">exefile=</span><span class="st">"msa"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Reading PDB files:
+hivpr_monomer_94b5b//hivpr_monomer_94b5b_unrelaxed_rank_001_alphafold2_ptm_model_4_seed_000.pdb
+hivpr_monomer_94b5b//hivpr_monomer_94b5b_unrelaxed_rank_002_alphafold2_ptm_model_5_seed_000.pdb
+hivpr_monomer_94b5b//hivpr_monomer_94b5b_unrelaxed_rank_003_alphafold2_ptm_model_3_seed_000.pdb
+hivpr_monomer_94b5b//hivpr_monomer_94b5b_unrelaxed_rank_004_alphafold2_ptm_model_1_seed_000.pdb
+hivpr_monomer_94b5b//hivpr_monomer_94b5b_unrelaxed_rank_005_alphafold2_ptm_model_2_seed_000.pdb
+.....
+
+Extracting sequences
+
+pdb/seq: 1   name: hivpr_monomer_94b5b//hivpr_monomer_94b5b_unrelaxed_rank_001_alphafold2_ptm_model_4_seed_000.pdb 
+pdb/seq: 2   name: hivpr_monomer_94b5b//hivpr_monomer_94b5b_unrelaxed_rank_002_alphafold2_ptm_model_5_seed_000.pdb 
+pdb/seq: 3   name: hivpr_monomer_94b5b//hivpr_monomer_94b5b_unrelaxed_rank_003_alphafold2_ptm_model_3_seed_000.pdb 
+pdb/seq: 4   name: hivpr_monomer_94b5b//hivpr_monomer_94b5b_unrelaxed_rank_004_alphafold2_ptm_model_1_seed_000.pdb 
+pdb/seq: 5   name: hivpr_monomer_94b5b//hivpr_monomer_94b5b_unrelaxed_rank_005_alphafold2_ptm_model_2_seed_000.pdb </code></pre>
+</div>
+</div>
+<section id="rmsd" class="level3">
+<h3 class="anchored" data-anchor-id="rmsd">3. RMSD</h3>
+<p>The RMSD (root mean square distance) tells us how far apart the amino acids are in the different protein models.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>rd <span class="ot">&lt;-</span> <span class="fu">rmsd</span>(pdbs)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stderr">
+<pre><code>Warning in rmsd(pdbs): No indices provided, using the 99 non NA positions</code></pre>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(pheatmap)</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="fu">colnames</span>(rd) <span class="ot">&lt;-</span> <span class="fu">paste0</span>(<span class="st">"m"</span>, <span class="dv">1</span><span class="sc">:</span><span class="dv">5</span>)</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a><span class="fu">rownames</span>(rd) <span class="ot">&lt;-</span> <span class="fu">paste0</span>(<span class="st">"m"</span>, <span class="dv">1</span><span class="sc">:</span><span class="dv">5</span>)</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a><span class="fu">pheatmap</span>(rd)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="class11_files/figure-html/unnamed-chunk-5-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="rmsf-per-residue" class="level3">
+<h3 class="anchored" data-anchor-id="rmsf-per-residue">3. RMSF per residue</h3>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>rf <span class="ot">&lt;-</span> <span class="fu">rmsf</span>(pdbs<span class="sc">$</span>xyz)</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(rf, <span class="at">type=</span><span class="st">"h"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="class11_files/figure-html/unnamed-chunk-6-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>We’ll read all the structures and plot their confidence score of the positions of each structure.</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(pdbs<span class="sc">$</span>b[<span class="dv">1</span>,], <span class="at">typ=</span><span class="st">"l"</span>)</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="fu">points</span>(pdbs<span class="sc">$</span>b[<span class="dv">2</span>,], <span class="at">typ=</span><span class="st">"l"</span>, <span class="at">col=</span><span class="st">"red"</span>)</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="fu">points</span>(pdbs<span class="sc">$</span>b[<span class="dv">3</span>,], <span class="at">typ=</span><span class="st">"l"</span>, <span class="at">col=</span><span class="st">"blue"</span>)</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a><span class="fu">points</span>(pdbs<span class="sc">$</span>b[<span class="dv">4</span>,], <span class="at">typ=</span><span class="st">"l"</span>, <span class="at">col=</span><span class="st">"purple"</span>)</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a><span class="fu">points</span>(pdbs<span class="sc">$</span>b[<span class="dv">5</span>,], <span class="at">typ=</span><span class="st">"l"</span>, <span class="at">col=</span><span class="st">"darkgreen"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="class11_files/figure-html/unnamed-chunk-7-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+</section>
+<section id="score-residue-conservation" class="level2">
+<h2 class="anchored" data-anchor-id="score-residue-conservation">5. Score residue conservation</h2>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>aln_file <span class="ot">&lt;-</span> <span class="fu">list.files</span>(model_dir, <span class="at">pattern=</span><span class="st">".a3m"</span>, <span class="at">full.names=</span>T)</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>aln <span class="ot">&lt;-</span> <span class="fu">read.fasta</span>(aln_file, <span class="at">to.upper =</span> T)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] " ** Duplicated sequence id's: 101 **"</code></pre>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>s <span class="ot">&lt;-</span> <span class="fu">conserv</span>(aln)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(s, <span class="at">typ=</span><span class="st">"h"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="class11_files/figure-html/unnamed-chunk-10-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Find the amino acid sequence of the highly conserved region (the highest point in the graph above)</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="fu">consensus</span>(aln, <span class="at">cutoff =</span> <span class="fl">0.9</span>)<span class="sc">$</span>seq</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>  [1] "-" "-" "-" "-" "-" "-" "-" "-" "-" "-" "-" "-" "-" "-" "-" "-" "-" "-"
+ [19] "-" "-" "-" "-" "-" "-" "D" "T" "G" "A" "-" "-" "-" "-" "-" "-" "-" "-"
+ [37] "-" "-" "-" "-" "-" "-" "-" "-" "-" "-" "-" "-" "-" "-" "-" "-" "-" "-"
+ [55] "-" "-" "-" "-" "-" "-" "-" "-" "-" "-" "-" "-" "-" "-" "-" "-" "-" "-"
+ [73] "-" "-" "-" "-" "-" "-" "-" "-" "-" "-" "-" "-" "-" "-" "-" "-" "-" "-"
+ [91] "-" "-" "-" "-" "-" "-" "-" "-" "-" "-" "-" "-" "-" "-" "-" "-" "-" "-"
+[109] "-" "-" "-" "-" "-" "-" "-" "-" "-" "-" "-" "-" "-" "-" "-" "-" "-" "-"
+[127] "-" "-" "-" "-" "-" "-"</code></pre>
+</div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(bio3dview)</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a><span class="fu">view.pdbs</span>(pdbs)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output-display">
+<div class="NGLVieweR html-widget html-fill-item" id="htmlwidget-cba3b6a6ea4c0e69d21a" style="width:100%;height:464px;"></div>
+<script type="application/json" data-for="htmlwidget-cba3b6a6ea4c0e69d21a">{"x":{"structures":[{"file_ext":"pdb","data":"ATOM      1  CA  PRO A   1     -13.725  -8.932  -1.676  1.00  0.00              \nATOM      2  CA  GLN A   2     -13.990 -10.484  -5.166  1.00  0.00              \nATOM      3  CA  ILE A   3     -12.640  -7.896  -7.666  1.00  0.00              \nATOM      4  CA  THR A   4     -12.964  -8.328 -11.397  1.00  0.00              \nATOM      5  CA  LEU A   5      -9.783  -7.588 -13.472  1.00  0.00              \nATOM      6  CA  TRP A   6     -11.643  -6.367 -16.543  1.00  0.00              \nATOM      7  CA  GLN A   7     -10.557  -3.042 -15.224  1.00  0.00              \nATOM      8  CA  ARG A   8      -7.701  -1.716 -13.231  1.00  0.00              \nATOM      9  CA  PRO A   9      -8.703  -2.711  -9.662  1.00  0.00              \nATOM     10  CA  LEU A  10      -8.374   0.659  -8.003  1.00  0.00              \nATOM     11  CA  VAL A  11     -10.087   1.027  -4.665  1.00  0.00              \nATOM     12  CA  THR A  12     -10.482   3.671  -2.041  1.00  0.00              \nATOM     13  CA  ILE A  13      -8.643   2.896   1.207  1.00  0.00              \nATOM     14  CA  LYS A  14      -8.831   4.484   4.600  1.00  0.00              \nATOM     15  CA  ILE A  15      -5.585   4.837   6.551  1.00  0.00              \nATOM     16  CA  GLY A  16      -4.544   7.262   9.251  1.00  0.00              \nATOM     17  CA  GLY A  17      -7.840   9.156   8.896  1.00  0.00              \nATOM     18  CA  GLN A  18      -7.121   9.789   5.240  1.00  0.00              \nATOM     19  CA  LEU A  19      -8.755   8.511   2.036  1.00  0.00              \nATOM     20  CA  LYS A  20      -6.549   7.298  -0.785  1.00  0.00              \nATOM     21  CA  GLU A  21      -6.812   5.486  -4.069  1.00  0.00              \nATOM     22  CA  ALA A  22      -4.751   2.334  -4.259  1.00  0.00              \nATOM     23  CA  LEU A  23      -4.069  -0.392  -6.790  1.00  0.00              \nATOM     24  CA  LEU A  24      -4.799  -3.928  -5.674  1.00  0.00              \nATOM     25  CA  ASP A  25      -1.655  -5.598  -6.817  1.00  0.00              \nATOM     26  CA  THR A  26      -1.227  -9.367  -6.342  1.00  0.00              \nATOM     27  CA  GLY A  27       2.243  -8.869  -8.002  1.00  0.00              \nATOM     28  CA  ALA A  28       3.552  -6.973  -4.995  1.00  0.00              \nATOM     29  CA  ASP A  29       4.657  -8.525  -1.672  1.00  0.00              \nATOM     30  CA  ASP A  30       4.183  -5.318   0.349  1.00  0.00              \nATOM     31  CA  THR A  31       1.725  -2.530   0.688  1.00  0.00              \nATOM     32  CA  VAL A  32       3.388   0.782  -0.368  1.00  0.00              \nATOM     33  CA  LEU A  33       1.826   4.215  -0.242  1.00  0.00              \nATOM     34  CA  GLU A  34       2.910   7.535  -1.537  1.00  0.00              \nATOM     35  CA  GLU A  35       4.254  10.123   0.828  1.00  0.00              \nATOM     36  CA  MET A  36       1.997  10.587   3.852  1.00  0.00              \nATOM     37  CA  SER A  37       2.092  11.297   7.550  1.00  0.00              \nATOM     38  CA  LEU A  38       1.530   8.350   9.838  1.00  0.00              \nATOM     39  CA  PRO A  39       1.866   8.450  13.637  1.00  0.00              \nATOM     40  CA  GLY A  40       4.385   6.196  15.378  1.00  0.00              \nATOM     41  CA  ARG A  41       7.917   5.000  14.871  1.00  0.00              \nATOM     42  CA  TRP A  42       9.243   3.838  11.591  1.00  0.00              \nATOM     43  CA  LYS A  43      12.284   1.941  10.280  1.00  0.00              \nATOM     44  CA  PRO A  44      14.145   2.772   7.081  1.00  0.00              \nATOM     45  CA  LYS A  45      13.909   0.083   4.387  1.00  0.00              \nATOM     46  CA  MET A  46      14.942  -0.345   0.765  1.00  0.00              \nATOM     47  CA  ILE A  47      12.482  -2.042  -1.547  1.00  0.00              \nATOM     48  CA  GLY A  48      12.728  -3.152  -5.190  1.00  0.00              \nATOM     49  CA  GLY A  49      10.614  -3.853  -8.283  1.00  0.00              \nATOM     50  CA  ILE A  50      10.674  -3.669 -11.934  1.00  0.00              \nATOM     51  CA  GLY A  51      11.110   0.131 -11.695  1.00  0.00              \nATOM     52  CA  GLY A  52      14.259  -0.039  -9.509  1.00  0.00              \nATOM     53  CA  PHE A  53      14.951   0.501  -5.801  1.00  0.00              \nATOM     54  CA  ILE A  54      13.401   3.090  -3.567  1.00  0.00              \nATOM     55  CA  LYS A  55      13.968   4.046   0.094  1.00  0.00              \nATOM     56  CA  VAL A  56      10.905   3.826   2.158  1.00  0.00              \nATOM     57  CA  ARG A  57       9.657   4.157   5.742  1.00  0.00              \nATOM     58  CA  GLN A  58       8.290   1.019   7.244  1.00  0.00              \nATOM     59  CA  TYR A  59       5.441   1.295   9.677  1.00  0.00              \nATOM     60  CA  ASP A  60       4.264  -1.688  11.594  1.00  0.00              \nATOM     61  CA  GLN A  61       0.740  -2.394  12.935  1.00  0.00              \nATOM     62  CA  ILE A  62      -1.009   0.161  10.765  1.00  0.00              \nATOM     63  CA  LEU A  63      -4.784  -0.046  10.652  1.00  0.00              \nATOM     64  CA  ILE A  64      -6.076   0.159   7.133  1.00  0.00              \nATOM     65  CA  GLU A  65      -9.568  -0.193   5.736  1.00  0.00              \nATOM     66  CA  ILE A  66      -9.865  -1.744   2.289  1.00  0.00              \nATOM     67  CA  CYS A  67     -13.268  -2.375   0.628  1.00  0.00              \nATOM     68  CA  GLY A  68     -14.988  -2.167   4.013  1.00  0.00              \nATOM     69  CA  HIS A  69     -12.563  -4.606   5.590  1.00  0.00              \nATOM     70  CA  LYS A  70     -10.111  -3.789   8.309  1.00  0.00              \nATOM     71  CA  ALA A  71      -6.581  -5.055   8.285  1.00  0.00              \nATOM     72  CA  ILE A  72      -3.617  -4.415  10.497  1.00  0.00              \nATOM     73  CA  GLY A  73      -0.199  -4.799   9.077  1.00  0.00              \nATOM     74  CA  THR A  74       2.990  -3.344   7.671  1.00  0.00              \nATOM     75  CA  VAL A  75       2.698  -0.263   5.474  1.00  0.00              \nATOM     76  CA  LEU A  76       5.585   1.235   3.534  1.00  0.00              \nATOM     77  CA  VAL A  77       5.595   4.921   2.886  1.00  0.00              \nATOM     78  CA  GLY A  78       7.872   6.418   0.225  1.00  0.00              \nATOM     79  CA  PRO A  79       8.230   8.041  -3.284  1.00  0.00              \nATOM     80  CA  THR A  80       6.030   5.626  -5.228  1.00  0.00              \nATOM     81  CA  PRO A  81       4.016   6.868  -8.191  1.00  0.00              \nATOM     82  CA  VAL A  82       1.092   4.646  -7.296  1.00  0.00              \nATOM     83  CA  ASN A  83      -0.376   3.432  -3.991  1.00  0.00              \nATOM     84  CA  ILE A  84      -0.204  -0.277  -3.912  1.00  0.00              \nATOM     85  CA  ILE A  85      -1.989  -2.814  -1.746  1.00  0.00              \nATOM     86  CA  GLY A  86       0.190  -5.889  -1.714  1.00  0.00              \nATOM     87  CA  ARG A  87      -0.332  -9.480  -0.667  1.00  0.00              \nATOM     88  CA  ASN A  88       0.567  -8.808   2.950  1.00  0.00              \nATOM     89  CA  LEU A  89      -2.763  -7.028   3.360  1.00  0.00              \nATOM     90  CA  LEU A  90      -4.724  -8.612   0.561  1.00  0.00              \nATOM     91  CA  THR A  91      -4.429 -12.010   2.100  1.00  0.00              \nATOM     92  CA  GLN A  92      -5.738 -10.776   5.441  1.00  0.00              \nATOM     93  CA  ILE A  93      -8.869  -9.540   3.917  1.00  0.00              \nATOM     94  CA  GLY A  94      -9.425 -12.638   1.765  1.00  0.00              \nATOM     95  CA  CYS A  95      -9.353 -10.532  -1.404  1.00  0.00              \nATOM     96  CA  THR A  96      -9.526 -12.458  -4.648  1.00  0.00              \nATOM     97  CA  LEU A  97      -8.755 -11.051  -8.151  1.00  0.00              \nATOM     98  CA  ASN A  98     -10.585 -12.744 -10.906  1.00  0.00              \nATOM     99  CA  PHE A  99     -10.360 -12.642 -14.818  1.00  0.00              \nEND   ","type":"file","fallback":null,"addRepresentation":{"type":["cartoon"],"values":[{"color":"#0000FF"}]},"setScale":1,"setRotation":[],"setPosition":[],"zoomMove":[]},{"file_ext":"pdb","data":"ATOM      1  CA  PRO A   1     -16.581  -7.525  -5.493  1.00  0.00              \nATOM      2  CA  GLN A   2     -15.186  -9.460  -8.453  1.00  0.00              \nATOM      3  CA  ILE A   3     -13.110  -7.082 -10.622  1.00  0.00              \nATOM      4  CA  THR A   4     -12.339  -8.133 -14.197  1.00  0.00              \nATOM      5  CA  LEU A   5      -8.701  -8.075 -15.540  1.00  0.00              \nATOM      6  CA  TRP A   6      -9.649  -5.412 -18.012  1.00  0.00              \nATOM      7  CA  GLN A   7     -10.200  -2.982 -15.199  1.00  0.00              \nATOM      8  CA  ARG A   8      -7.862  -1.454 -12.765  1.00  0.00              \nATOM      9  CA  PRO A   9      -9.014  -2.361  -9.270  1.00  0.00              \nATOM     10  CA  LEU A  10      -8.621   1.039  -7.583  1.00  0.00              \nATOM     11  CA  VAL A  11     -10.266   1.478  -4.270  1.00  0.00              \nATOM     12  CA  THR A  12     -10.579   4.108  -1.627  1.00  0.00              \nATOM     13  CA  ILE A  13      -8.733   3.248   1.591  1.00  0.00              \nATOM     14  CA  LYS A  14      -8.718   4.809   5.015  1.00  0.00              \nATOM     15  CA  ILE A  15      -5.384   4.990   6.826  1.00  0.00              \nATOM     16  CA  GLY A  16      -4.283   7.257   9.600  1.00  0.00              \nATOM     17  CA  GLY A  17      -7.570   9.195   9.321  1.00  0.00              \nATOM     18  CA  GLN A  18      -6.872   9.947   5.664  1.00  0.00              \nATOM     19  CA  LEU A  19      -8.618   8.785   2.502  1.00  0.00              \nATOM     20  CA  LYS A  20      -6.457   7.517  -0.397  1.00  0.00              \nATOM     21  CA  GLU A  21      -6.875   5.740  -3.669  1.00  0.00              \nATOM     22  CA  ALA A  22      -4.892   2.563  -3.942  1.00  0.00              \nATOM     23  CA  LEU A  23      -4.387  -0.251  -6.403  1.00  0.00              \nATOM     24  CA  LEU A  24      -5.306  -3.745  -5.210  1.00  0.00              \nATOM     25  CA  ASP A  25      -2.252  -5.514  -6.410  1.00  0.00              \nATOM     26  CA  THR A  26      -1.938  -9.244  -5.867  1.00  0.00              \nATOM     27  CA  GLY A  27       1.405  -9.050  -7.730  1.00  0.00              \nATOM     28  CA  ALA A  28       2.986  -6.985  -4.923  1.00  0.00              \nATOM     29  CA  ASP A  29       4.411  -8.421  -1.726  1.00  0.00              \nATOM     30  CA  ASP A  30       4.036  -5.206   0.335  1.00  0.00              \nATOM     31  CA  THR A  31       1.637  -2.384   0.850  1.00  0.00              \nATOM     32  CA  VAL A  32       3.281   0.882  -0.302  1.00  0.00              \nATOM     33  CA  LEU A  33       1.829   4.347  -0.105  1.00  0.00              \nATOM     34  CA  GLU A  34       2.895   7.627  -1.499  1.00  0.00              \nATOM     35  CA  GLU A  35       4.512  10.084   0.924  1.00  0.00              \nATOM     36  CA  MET A  36       2.382  10.527   4.010  1.00  0.00              \nATOM     37  CA  SER A  37       2.642  10.957   7.749  1.00  0.00              \nATOM     38  CA  LEU A  38       1.892   7.982   9.932  1.00  0.00              \nATOM     39  CA  PRO A  39       2.094   7.848  13.692  1.00  0.00              \nATOM     40  CA  GLY A  40       4.768   5.797  15.412  1.00  0.00              \nATOM     41  CA  ARG A  41       8.344   4.877  14.835  1.00  0.00              \nATOM     42  CA  TRP A  42       9.584   3.861  11.478  1.00  0.00              \nATOM     43  CA  LYS A  43      12.586   1.982  10.081  1.00  0.00              \nATOM     44  CA  PRO A  44      14.347   2.544   6.771  1.00  0.00              \nATOM     45  CA  LYS A  45      13.933  -0.070   4.018  1.00  0.00              \nATOM     46  CA  MET A  46      14.737  -0.510   0.338  1.00  0.00              \nATOM     47  CA  ILE A  47      12.187  -2.093  -1.883  1.00  0.00              \nATOM     48  CA  GLY A  48      12.207  -3.129  -5.593  1.00  0.00              \nATOM     49  CA  GLY A  49       9.806  -3.346  -8.453  1.00  0.00              \nATOM     50  CA  ILE A  50       9.437  -2.818 -12.102  1.00  0.00              \nATOM     51  CA  GLY A  51      10.447   0.821 -11.670  1.00  0.00              \nATOM     52  CA  GLY A  52      13.688   0.067  -9.786  1.00  0.00              \nATOM     53  CA  PHE A  53      14.694   0.397  -6.154  1.00  0.00              \nATOM     54  CA  ILE A  54      13.288   3.011  -3.862  1.00  0.00              \nATOM     55  CA  LYS A  55      13.944   3.946  -0.213  1.00  0.00              \nATOM     56  CA  VAL A  56      10.949   3.725   1.983  1.00  0.00              \nATOM     57  CA  ARG A  57       9.888   4.084   5.572  1.00  0.00              \nATOM     58  CA  GLN A  58       8.460   1.044   7.213  1.00  0.00              \nATOM     59  CA  TYR A  59       5.629   1.372   9.721  1.00  0.00              \nATOM     60  CA  ASP A  60       4.382  -1.532  11.689  1.00  0.00              \nATOM     61  CA  GLN A  61       0.913  -2.232  13.227  1.00  0.00              \nATOM     62  CA  ILE A  62      -0.873   0.204  10.988  1.00  0.00              \nATOM     63  CA  LEU A  63      -4.635   0.053  10.960  1.00  0.00              \nATOM     64  CA  ILE A  64      -6.030   0.385   7.474  1.00  0.00              \nATOM     65  CA  GLU A  65      -9.551   0.129   6.139  1.00  0.00              \nATOM     66  CA  ILE A  66      -9.962  -1.436   2.716  1.00  0.00              \nATOM     67  CA  CYS A  67     -13.409  -1.933   1.104  1.00  0.00              \nATOM     68  CA  GLY A  68     -15.103  -1.811   4.494  1.00  0.00              \nATOM     69  CA  HIS A  69     -12.629  -4.335   5.968  1.00  0.00              \nATOM     70  CA  LYS A  70     -10.062  -3.611   8.636  1.00  0.00              \nATOM     71  CA  ALA A  71      -6.547  -4.882   8.492  1.00  0.00              \nATOM     72  CA  ILE A  72      -3.532  -4.333  10.648  1.00  0.00              \nATOM     73  CA  GLY A  73      -0.065  -4.691   9.264  1.00  0.00              \nATOM     74  CA  THR A  74       3.079  -3.262   7.778  1.00  0.00              \nATOM     75  CA  VAL A  75       2.766  -0.159   5.616  1.00  0.00              \nATOM     76  CA  LEU A  76       5.640   1.229   3.599  1.00  0.00              \nATOM     77  CA  VAL A  77       5.715   4.895   2.884  1.00  0.00              \nATOM     78  CA  GLY A  78       7.888   6.291   0.086  1.00  0.00              \nATOM     79  CA  PRO A  79       8.123   7.888  -3.369  1.00  0.00              \nATOM     80  CA  THR A  80       5.798   5.516  -5.257  1.00  0.00              \nATOM     81  CA  PRO A  81       3.837   6.749  -8.250  1.00  0.00              \nATOM     82  CA  VAL A  82       0.867   4.656  -7.238  1.00  0.00              \nATOM     83  CA  ASN A  83      -0.483   3.509  -3.853  1.00  0.00              \nATOM     84  CA  ILE A  84      -0.388  -0.177  -3.725  1.00  0.00              \nATOM     85  CA  ILE A  85      -2.136  -2.615  -1.424  1.00  0.00              \nATOM     86  CA  GLY A  86      -0.056  -5.760  -1.456  1.00  0.00              \nATOM     87  CA  ARG A  87      -0.504  -9.332  -0.286  1.00  0.00              \nATOM     88  CA  ASN A  88       0.545  -8.594   3.222  1.00  0.00              \nATOM     89  CA  LEU A  89      -2.852  -6.905   3.700  1.00  0.00              \nATOM     90  CA  LEU A  90      -4.852  -8.407   0.918  1.00  0.00              \nATOM     91  CA  THR A  91      -4.615 -11.836   2.386  1.00  0.00              \nATOM     92  CA  GLN A  92      -6.076 -10.600   5.664  1.00  0.00              \nATOM     93  CA  ILE A  93      -9.169  -9.450   3.991  1.00  0.00              \nATOM     94  CA  GLY A  94      -9.619 -12.573   1.906  1.00  0.00              \nATOM     95  CA  CYS A  95      -8.736 -10.992  -1.400  1.00  0.00              \nATOM     96  CA  THR A  96      -7.903 -13.552  -4.023  1.00  0.00              \nATOM     97  CA  LEU A  97      -6.900 -13.676  -7.728  1.00  0.00              \nATOM     98  CA  ASN A  98      -9.136 -16.171  -9.465  1.00  0.00              \nATOM     99  CA  PHE A  99      -8.750 -17.540 -13.179  1.00  0.00              \nEND   ","type":"file","fallback":null,"addRepresentation":{"type":["cartoon"],"values":[{"color":"#FF0000"}]},"setScale":1,"setRotation":[],"setPosition":[],"zoomMove":[]},{"file_ext":"pdb","data":"ATOM      1  CA  PRO A   1     -13.759  -9.262  -1.868  1.00  0.00              \nATOM      2  CA  GLN A   2     -13.829 -10.679  -5.379  1.00  0.00              \nATOM      3  CA  ILE A   3     -12.535  -7.827  -7.712  1.00  0.00              \nATOM      4  CA  THR A   4     -12.880  -8.097 -11.550  1.00  0.00              \nATOM      5  CA  LEU A   5      -9.753  -7.321 -13.676  1.00  0.00              \nATOM      6  CA  TRP A   6     -11.711  -5.852 -16.637  1.00  0.00              \nATOM      7  CA  GLN A   7     -10.508  -2.599 -15.123  1.00  0.00              \nATOM      8  CA  ARG A   8      -7.652  -1.456 -12.996  1.00  0.00              \nATOM      9  CA  PRO A   9      -8.738  -2.604  -9.597  1.00  0.00              \nATOM     10  CA  LEU A  10      -8.293   0.827  -7.983  1.00  0.00              \nATOM     11  CA  VAL A  11     -10.076   1.141  -4.683  1.00  0.00              \nATOM     12  CA  THR A  12     -10.531   3.790  -2.056  1.00  0.00              \nATOM     13  CA  ILE A  13      -8.718   2.938   1.214  1.00  0.00              \nATOM     14  CA  LYS A  14      -8.836   4.507   4.642  1.00  0.00              \nATOM     15  CA  ILE A  15      -5.515   4.761   6.530  1.00  0.00              \nATOM     16  CA  GLY A  16      -4.504   7.095   9.281  1.00  0.00              \nATOM     17  CA  GLY A  17      -7.830   8.997   8.928  1.00  0.00              \nATOM     18  CA  GLN A  18      -7.021   9.703   5.296  1.00  0.00              \nATOM     19  CA  LEU A  19      -8.789   8.514   2.093  1.00  0.00              \nATOM     20  CA  LYS A  20      -6.510   7.307  -0.675  1.00  0.00              \nATOM     21  CA  GLU A  21      -6.806   5.453  -3.958  1.00  0.00              \nATOM     22  CA  ALA A  22      -4.701   2.306  -4.220  1.00  0.00              \nATOM     23  CA  LEU A  23      -4.120  -0.471  -6.737  1.00  0.00              \nATOM     24  CA  LEU A  24      -4.969  -3.978  -5.554  1.00  0.00              \nATOM     25  CA  ASP A  25      -1.783  -5.671  -6.631  1.00  0.00              \nATOM     26  CA  THR A  26      -1.384  -9.466  -6.127  1.00  0.00              \nATOM     27  CA  GLY A  27       2.132  -9.117  -7.758  1.00  0.00              \nATOM     28  CA  ALA A  28       3.483  -7.070  -4.799  1.00  0.00              \nATOM     29  CA  ASP A  29       4.583  -8.571  -1.456  1.00  0.00              \nATOM     30  CA  ASP A  30       4.123  -5.328   0.541  1.00  0.00              \nATOM     31  CA  THR A  31       1.689  -2.520   0.806  1.00  0.00              \nATOM     32  CA  VAL A  32       3.375   0.801  -0.316  1.00  0.00              \nATOM     33  CA  LEU A  33       1.823   4.253  -0.228  1.00  0.00              \nATOM     34  CA  GLU A  34       2.927   7.520  -1.644  1.00  0.00              \nATOM     35  CA  GLU A  35       4.401  10.057   0.717  1.00  0.00              \nATOM     36  CA  MET A  36       2.117  10.529   3.770  1.00  0.00              \nATOM     37  CA  SER A  37       2.165  11.257   7.455  1.00  0.00              \nATOM     38  CA  LEU A  38       1.567   8.290   9.752  1.00  0.00              \nATOM     39  CA  PRO A  39       1.797   8.364  13.534  1.00  0.00              \nATOM     40  CA  GLY A  40       4.437   6.231  15.350  1.00  0.00              \nATOM     41  CA  ARG A  41       7.983   5.167  14.853  1.00  0.00              \nATOM     42  CA  TRP A  42       9.283   4.047  11.520  1.00  0.00              \nATOM     43  CA  LYS A  43      12.357   2.101  10.270  1.00  0.00              \nATOM     44  CA  PRO A  44      14.214   2.899   7.062  1.00  0.00              \nATOM     45  CA  LYS A  45      14.043   0.216   4.357  1.00  0.00              \nATOM     46  CA  MET A  46      15.002  -0.298   0.735  1.00  0.00              \nATOM     47  CA  ILE A  47      12.440  -1.992  -1.488  1.00  0.00              \nATOM     48  CA  GLY A  48      12.677  -3.185  -5.119  1.00  0.00              \nATOM     49  CA  GLY A  49      10.464  -3.900  -8.164  1.00  0.00              \nATOM     50  CA  ILE A  50      10.404  -3.676 -11.878  1.00  0.00              \nATOM     51  CA  GLY A  51      10.938   0.109 -11.585  1.00  0.00              \nATOM     52  CA  GLY A  52      14.180  -0.169  -9.512  1.00  0.00              \nATOM     53  CA  PHE A  53      14.973   0.424  -5.840  1.00  0.00              \nATOM     54  CA  ILE A  54      13.379   3.083  -3.631  1.00  0.00              \nATOM     55  CA  LYS A  55      13.939   4.121  -0.007  1.00  0.00              \nATOM     56  CA  VAL A  56      10.864   3.815   2.120  1.00  0.00              \nATOM     57  CA  ARG A  57       9.716   4.252   5.670  1.00  0.00              \nATOM     58  CA  GLN A  58       8.335   1.141   7.260  1.00  0.00              \nATOM     59  CA  TYR A  59       5.447   1.458   9.681  1.00  0.00              \nATOM     60  CA  ASP A  60       4.212  -1.490  11.620  1.00  0.00              \nATOM     61  CA  GLN A  61       0.708  -2.242  13.022  1.00  0.00              \nATOM     62  CA  ILE A  62      -1.078   0.220  10.726  1.00  0.00              \nATOM     63  CA  LEU A  63      -4.865  -0.101  10.608  1.00  0.00              \nATOM     64  CA  ILE A  64      -6.152   0.106   7.082  1.00  0.00              \nATOM     65  CA  GLU A  65      -9.669  -0.229   5.710  1.00  0.00              \nATOM     66  CA  ILE A  66      -9.924  -1.782   2.241  1.00  0.00              \nATOM     67  CA  CYS A  67     -13.283  -2.378   0.529  1.00  0.00              \nATOM     68  CA  GLY A  68     -15.047  -2.230   3.881  1.00  0.00              \nATOM     69  CA  HIS A  69     -12.601  -4.707   5.490  1.00  0.00              \nATOM     70  CA  LYS A  70     -10.151  -3.884   8.247  1.00  0.00              \nATOM     71  CA  ALA A  71      -6.567  -5.152   8.192  1.00  0.00              \nATOM     72  CA  ILE A  72      -3.599  -4.479  10.386  1.00  0.00              \nATOM     73  CA  GLY A  73      -0.116  -4.755   9.061  1.00  0.00              \nATOM     74  CA  THR A  74       3.083  -3.277   7.708  1.00  0.00              \nATOM     75  CA  VAL A  75       2.766  -0.183   5.496  1.00  0.00              \nATOM     76  CA  LEU A  76       5.667   1.228   3.559  1.00  0.00              \nATOM     77  CA  VAL A  77       5.670   4.944   2.843  1.00  0.00              \nATOM     78  CA  GLY A  78       7.860   6.345   0.036  1.00  0.00              \nATOM     79  CA  PRO A  79       8.092   7.911  -3.469  1.00  0.00              \nATOM     80  CA  THR A  80       5.911   5.304  -5.196  1.00  0.00              \nATOM     81  CA  PRO A  81       4.027   6.540  -8.363  1.00  0.00              \nATOM     82  CA  VAL A  82       0.962   4.498  -7.376  1.00  0.00              \nATOM     83  CA  ASN A  83      -0.401   3.386  -4.005  1.00  0.00              \nATOM     84  CA  ILE A  84      -0.206  -0.336  -3.876  1.00  0.00              \nATOM     85  CA  ILE A  85      -2.043  -2.817  -1.659  1.00  0.00              \nATOM     86  CA  GLY A  86       0.167  -5.927  -1.567  1.00  0.00              \nATOM     87  CA  ARG A  87      -0.316  -9.529  -0.416  1.00  0.00              \nATOM     88  CA  ASN A  88       0.599  -8.732   3.181  1.00  0.00              \nATOM     89  CA  LEU A  89      -2.812  -7.029   3.520  1.00  0.00              \nATOM     90  CA  LEU A  90      -4.690  -8.651   0.671  1.00  0.00              \nATOM     91  CA  THR A  91      -4.359 -12.084   2.221  1.00  0.00              \nATOM     92  CA  GLN A  92      -5.798 -10.874   5.521  1.00  0.00              \nATOM     93  CA  ILE A  93      -8.949  -9.712   3.855  1.00  0.00              \nATOM     94  CA  GLY A  94      -9.278 -12.776   1.618  1.00  0.00              \nATOM     95  CA  CYS A  95      -9.128 -10.571  -1.473  1.00  0.00              \nATOM     96  CA  THR A  96      -8.984 -12.440  -4.793  1.00  0.00              \nATOM     97  CA  LEU A  97      -8.508 -10.999  -8.325  1.00  0.00              \nATOM     98  CA  ASN A  98     -10.438 -12.691 -11.066  1.00  0.00              \nATOM     99  CA  PHE A  99     -10.756 -12.481 -14.890  1.00  0.00              \nEND   ","type":"file","fallback":null,"addRepresentation":{"type":["cartoon"],"values":[{"color":"#595959"}]},"setScale":1,"setRotation":[],"setPosition":[],"zoomMove":[]},{"file_ext":"pdb","data":"ATOM      1  CA  PRO A   1     -16.125  -6.941  -4.792  1.00  0.00              \nATOM      2  CA  GLN A   2     -15.276  -9.013  -7.777  1.00  0.00              \nATOM      3  CA  ILE A   3     -13.119  -6.656  -9.981  1.00  0.00              \nATOM      4  CA  THR A   4     -12.949  -7.524 -13.628  1.00  0.00              \nATOM      5  CA  LEU A   5      -9.546  -7.520 -15.349  1.00  0.00              \nATOM      6  CA  TRP A   6     -10.866  -4.935 -17.760  1.00  0.00              \nATOM      7  CA  GLN A   7     -10.961  -2.474 -14.853  1.00  0.00              \nATOM      8  CA  ARG A   8      -8.211  -1.067 -12.900  1.00  0.00              \nATOM      9  CA  PRO A   9      -8.861  -2.374  -9.347  1.00  0.00              \nATOM     10  CA  LEU A  10      -8.443   1.053  -7.670  1.00  0.00              \nATOM     11  CA  VAL A  11     -10.149   1.340  -4.363  1.00  0.00              \nATOM     12  CA  THR A  12     -10.465   3.910  -1.639  1.00  0.00              \nATOM     13  CA  ILE A  13      -8.579   3.008   1.512  1.00  0.00              \nATOM     14  CA  LYS A  14      -8.660   4.543   4.959  1.00  0.00              \nATOM     15  CA  ILE A  15      -5.320   4.806   6.784  1.00  0.00              \nATOM     16  CA  GLY A  16      -4.336   7.033   9.655  1.00  0.00              \nATOM     17  CA  GLY A  17      -7.602   8.997   9.305  1.00  0.00              \nATOM     18  CA  GLN A  18      -6.778   9.787   5.680  1.00  0.00              \nATOM     19  CA  LEU A  19      -8.530   8.612   2.491  1.00  0.00              \nATOM     20  CA  LYS A  20      -6.321   7.390  -0.315  1.00  0.00              \nATOM     21  CA  GLU A  21      -6.726   5.735  -3.648  1.00  0.00              \nATOM     22  CA  ALA A  22      -4.809   2.486  -3.963  1.00  0.00              \nATOM     23  CA  LEU A  23      -4.272  -0.211  -6.531  1.00  0.00              \nATOM     24  CA  LEU A  24      -5.029  -3.740  -5.416  1.00  0.00              \nATOM     25  CA  ASP A  25      -1.880  -5.478  -6.643  1.00  0.00              \nATOM     26  CA  THR A  26      -1.590  -9.235  -6.223  1.00  0.00              \nATOM     27  CA  GLY A  27       1.969  -8.956  -7.860  1.00  0.00              \nATOM     28  CA  ALA A  28       3.360  -6.967  -4.909  1.00  0.00              \nATOM     29  CA  ASP A  29       4.608  -8.468  -1.612  1.00  0.00              \nATOM     30  CA  ASP A  30       4.159  -5.254   0.355  1.00  0.00              \nATOM     31  CA  THR A  31       1.738  -2.436   0.755  1.00  0.00              \nATOM     32  CA  VAL A  32       3.403   0.850  -0.398  1.00  0.00              \nATOM     33  CA  LEU A  33       1.854   4.248  -0.135  1.00  0.00              \nATOM     34  CA  GLU A  34       2.875   7.616  -1.482  1.00  0.00              \nATOM     35  CA  GLU A  35       4.335  10.182   0.843  1.00  0.00              \nATOM     36  CA  MET A  36       2.116  10.642   3.869  1.00  0.00              \nATOM     37  CA  SER A  37       2.157  11.317   7.594  1.00  0.00              \nATOM     38  CA  LEU A  38       1.535   8.413   9.927  1.00  0.00              \nATOM     39  CA  PRO A  39       1.889   8.478  13.703  1.00  0.00              \nATOM     40  CA  GLY A  40       4.518   6.266  15.355  1.00  0.00              \nATOM     41  CA  ARG A  41       8.035   5.132  14.812  1.00  0.00              \nATOM     42  CA  TRP A  42       9.294   4.040  11.482  1.00  0.00              \nATOM     43  CA  LYS A  43      12.410   2.301  10.255  1.00  0.00              \nATOM     44  CA  PRO A  44      14.214   2.919   6.953  1.00  0.00              \nATOM     45  CA  LYS A  45      13.885   0.172   4.330  1.00  0.00              \nATOM     46  CA  MET A  46      14.962  -0.324   0.710  1.00  0.00              \nATOM     47  CA  ILE A  47      12.434  -2.055  -1.452  1.00  0.00              \nATOM     48  CA  GLY A  48      12.608  -3.375  -5.094  1.00  0.00              \nATOM     49  CA  GLY A  49      10.326  -4.002  -8.112  1.00  0.00              \nATOM     50  CA  ILE A  50      10.178  -3.706 -11.783  1.00  0.00              \nATOM     51  CA  GLY A  51      10.717   0.061 -11.559  1.00  0.00              \nATOM     52  CA  GLY A  52      14.051  -0.275  -9.536  1.00  0.00              \nATOM     53  CA  PHE A  53      14.905   0.308  -5.856  1.00  0.00              \nATOM     54  CA  ILE A  54      13.340   2.973  -3.649  1.00  0.00              \nATOM     55  CA  LYS A  55      13.936   4.037  -0.048  1.00  0.00              \nATOM     56  CA  VAL A  56      10.871   3.866   2.075  1.00  0.00              \nATOM     57  CA  ARG A  57       9.739   4.322   5.625  1.00  0.00              \nATOM     58  CA  GLN A  58       8.409   1.222   7.203  1.00  0.00              \nATOM     59  CA  TYR A  59       5.501   1.477   9.623  1.00  0.00              \nATOM     60  CA  ASP A  60       4.407  -1.505  11.554  1.00  0.00              \nATOM     61  CA  GLN A  61       1.010  -2.346  13.045  1.00  0.00              \nATOM     62  CA  ILE A  62      -0.894   0.090  10.889  1.00  0.00              \nATOM     63  CA  LEU A  63      -4.648  -0.182  10.752  1.00  0.00              \nATOM     64  CA  ILE A  64      -5.989   0.116   7.276  1.00  0.00              \nATOM     65  CA  GLU A  65      -9.519  -0.119   5.962  1.00  0.00              \nATOM     66  CA  ILE A  66      -9.837  -1.669   2.511  1.00  0.00              \nATOM     67  CA  CYS A  67     -13.289  -2.050   0.878  1.00  0.00              \nATOM     68  CA  GLY A  68     -14.983  -2.099   4.285  1.00  0.00              \nATOM     69  CA  HIS A  69     -12.506  -4.631   5.670  1.00  0.00              \nATOM     70  CA  LYS A  70      -9.959  -3.926   8.378  1.00  0.00              \nATOM     71  CA  ALA A  71      -6.389  -5.151   8.261  1.00  0.00              \nATOM     72  CA  ILE A  72      -3.439  -4.536  10.471  1.00  0.00              \nATOM     73  CA  GLY A  73      -0.005  -4.784   9.051  1.00  0.00              \nATOM     74  CA  THR A  74       3.130  -3.294   7.632  1.00  0.00              \nATOM     75  CA  VAL A  75       2.811  -0.138   5.505  1.00  0.00              \nATOM     76  CA  LEU A  76       5.645   1.297   3.506  1.00  0.00              \nATOM     77  CA  VAL A  77       5.668   4.946   2.842  1.00  0.00              \nATOM     78  CA  GLY A  78       7.900   6.411   0.083  1.00  0.00              \nATOM     79  CA  PRO A  79       8.201   7.965  -3.458  1.00  0.00              \nATOM     80  CA  THR A  80       5.815   5.679  -5.405  1.00  0.00              \nATOM     81  CA  PRO A  81       3.733   6.908  -8.399  1.00  0.00              \nATOM     82  CA  VAL A  82       0.817   4.785  -7.200  1.00  0.00              \nATOM     83  CA  ASN A  83      -0.505   3.501  -3.852  1.00  0.00              \nATOM     84  CA  ILE A  84      -0.278  -0.188  -3.786  1.00  0.00              \nATOM     85  CA  ILE A  85      -2.072  -2.679  -1.576  1.00  0.00              \nATOM     86  CA  GLY A  86       0.042  -5.813  -1.629  1.00  0.00              \nATOM     87  CA  ARG A  87      -0.407  -9.380  -0.515  1.00  0.00              \nATOM     88  CA  ASN A  88       0.622  -8.637   3.058  1.00  0.00              \nATOM     89  CA  LEU A  89      -2.768  -6.978   3.535  1.00  0.00              \nATOM     90  CA  LEU A  90      -4.760  -8.522   0.763  1.00  0.00              \nATOM     91  CA  THR A  91      -4.340 -11.976   2.271  1.00  0.00              \nATOM     92  CA  GLN A  92      -5.703 -10.781   5.631  1.00  0.00              \nATOM     93  CA  ILE A  93      -8.863  -9.610   4.050  1.00  0.00              \nATOM     94  CA  GLY A  94      -9.394 -12.816   2.060  1.00  0.00              \nATOM     95  CA  CYS A  95      -8.697 -11.335  -1.377  1.00  0.00              \nATOM     96  CA  THR A  96      -8.376 -13.957  -4.089  1.00  0.00              \nATOM     97  CA  LEU A  97      -7.526 -13.956  -7.767  1.00  0.00              \nATOM     98  CA  ASN A  98     -10.319 -15.724  -9.646  1.00  0.00              \nATOM     99  CA  PHE A  99      -9.753 -17.159 -13.395  1.00  0.00              \nEND   ","type":"file","fallback":null,"addRepresentation":{"type":["cartoon"],"values":[{"color":"#FF8000"}]},"setScale":1,"setRotation":[],"setPosition":[],"zoomMove":[]},{"file_ext":"pdb","data":"ATOM      1  CA  PRO A   1     -16.160  -7.295  -4.387  1.00  0.00              \nATOM      2  CA  GLN A   2     -15.425  -9.014  -7.651  1.00  0.00              \nATOM      3  CA  ILE A   3     -13.209  -6.526  -9.617  1.00  0.00              \nATOM      4  CA  THR A   4     -13.154  -6.811 -13.370  1.00  0.00              \nATOM      5  CA  LEU A   5      -9.671  -6.823 -14.965  1.00  0.00              \nATOM      6  CA  TRP A   6     -10.803  -4.536 -17.771  1.00  0.00              \nATOM      7  CA  GLN A   7     -10.306  -1.712 -15.346  1.00  0.00              \nATOM      8  CA  ARG A   8      -7.595  -0.806 -12.997  1.00  0.00              \nATOM      9  CA  PRO A   9      -8.694  -2.187  -9.636  1.00  0.00              \nATOM     10  CA  LEU A  10      -8.412   1.101  -7.726  1.00  0.00              \nATOM     11  CA  VAL A  11     -10.177   1.291  -4.443  1.00  0.00              \nATOM     12  CA  THR A  12     -10.619   3.856  -1.731  1.00  0.00              \nATOM     13  CA  ILE A  13      -8.753   3.075   1.491  1.00  0.00              \nATOM     14  CA  LYS A  14      -8.805   4.636   4.929  1.00  0.00              \nATOM     15  CA  ILE A  15      -5.474   4.905   6.752  1.00  0.00              \nATOM     16  CA  GLY A  16      -4.325   7.216   9.518  1.00  0.00              \nATOM     17  CA  GLY A  17      -7.599   9.144   9.291  1.00  0.00              \nATOM     18  CA  GLN A  18      -7.038   9.868   5.584  1.00  0.00              \nATOM     19  CA  LEU A  19      -8.799   8.675   2.446  1.00  0.00              \nATOM     20  CA  LYS A  20      -6.610   7.493  -0.413  1.00  0.00              \nATOM     21  CA  GLU A  21      -6.859   5.683  -3.665  1.00  0.00              \nATOM     22  CA  ALA A  22      -4.881   2.492  -3.960  1.00  0.00              \nATOM     23  CA  LEU A  23      -4.267  -0.183  -6.536  1.00  0.00              \nATOM     24  CA  LEU A  24      -4.991  -3.748  -5.534  1.00  0.00              \nATOM     25  CA  ASP A  25      -1.833  -5.443  -6.742  1.00  0.00              \nATOM     26  CA  THR A  26      -1.321  -9.159  -6.468  1.00  0.00              \nATOM     27  CA  GLY A  27       2.198  -8.668  -7.926  1.00  0.00              \nATOM     28  CA  ALA A  28       3.444  -6.773  -4.914  1.00  0.00              \nATOM     29  CA  ASP A  29       4.594  -8.371  -1.631  1.00  0.00              \nATOM     30  CA  ASP A  30       4.125  -5.199   0.442  1.00  0.00              \nATOM     31  CA  THR A  31       1.670  -2.377   0.814  1.00  0.00              \nATOM     32  CA  VAL A  32       3.323   0.929  -0.299  1.00  0.00              \nATOM     33  CA  LEU A  33       1.829   4.378  -0.090  1.00  0.00              \nATOM     34  CA  GLU A  34       2.862   7.658  -1.581  1.00  0.00              \nATOM     35  CA  GLU A  35       4.426  10.182   0.803  1.00  0.00              \nATOM     36  CA  MET A  36       2.254  10.628   3.899  1.00  0.00              \nATOM     37  CA  SER A  37       2.424  10.931   7.682  1.00  0.00              \nATOM     38  CA  LEU A  38       1.533   8.051   9.868  1.00  0.00              \nATOM     39  CA  PRO A  39       1.581   7.898  13.657  1.00  0.00              \nATOM     40  CA  GLY A  40       4.419   6.010  15.338  1.00  0.00              \nATOM     41  CA  ARG A  41       8.069   5.286  14.789  1.00  0.00              \nATOM     42  CA  TRP A  42       9.355   4.155  11.491  1.00  0.00              \nATOM     43  CA  LYS A  43      12.476   2.438  10.247  1.00  0.00              \nATOM     44  CA  PRO A  44      14.267   3.015   6.932  1.00  0.00              \nATOM     45  CA  LYS A  45      13.996   0.215   4.370  1.00  0.00              \nATOM     46  CA  MET A  46      15.080  -0.366   0.752  1.00  0.00              \nATOM     47  CA  ILE A  47      12.510  -2.098  -1.421  1.00  0.00              \nATOM     48  CA  GLY A  48      12.635  -3.324  -5.098  1.00  0.00              \nATOM     49  CA  GLY A  49      10.404  -4.004  -8.163  1.00  0.00              \nATOM     50  CA  ILE A  50      10.276  -3.612 -11.838  1.00  0.00              \nATOM     51  CA  GLY A  51      10.883   0.097 -11.599  1.00  0.00              \nATOM     52  CA  GLY A  52      14.141  -0.331  -9.526  1.00  0.00              \nATOM     53  CA  PHE A  53      14.933   0.256  -5.851  1.00  0.00              \nATOM     54  CA  ILE A  54      13.445   2.928  -3.688  1.00  0.00              \nATOM     55  CA  LYS A  55      14.005   4.017  -0.067  1.00  0.00              \nATOM     56  CA  VAL A  56      10.977   3.885   2.082  1.00  0.00              \nATOM     57  CA  ARG A  57       9.763   4.304   5.599  1.00  0.00              \nATOM     58  CA  GLN A  58       8.423   1.209   7.185  1.00  0.00              \nATOM     59  CA  TYR A  59       5.597   1.428   9.677  1.00  0.00              \nATOM     60  CA  ASP A  60       4.417  -1.510  11.604  1.00  0.00              \nATOM     61  CA  GLN A  61       0.962  -2.278  13.067  1.00  0.00              \nATOM     62  CA  ILE A  62      -0.872   0.157  10.917  1.00  0.00              \nATOM     63  CA  LEU A  63      -4.632  -0.128  10.773  1.00  0.00              \nATOM     64  CA  ILE A  64      -6.034   0.183   7.308  1.00  0.00              \nATOM     65  CA  GLU A  65      -9.551  -0.100   5.983  1.00  0.00              \nATOM     66  CA  ILE A  66      -9.876  -1.640   2.525  1.00  0.00              \nATOM     67  CA  CYS A  67     -13.294  -2.082   0.865  1.00  0.00              \nATOM     68  CA  GLY A  68     -14.983  -2.150   4.265  1.00  0.00              \nATOM     69  CA  HIS A  69     -12.456  -4.620   5.648  1.00  0.00              \nATOM     70  CA  LYS A  70      -9.944  -3.881   8.347  1.00  0.00              \nATOM     71  CA  ALA A  71      -6.402  -5.100   8.294  1.00  0.00              \nATOM     72  CA  ILE A  72      -3.414  -4.449  10.461  1.00  0.00              \nATOM     73  CA  GLY A  73       0.052  -4.752   9.153  1.00  0.00              \nATOM     74  CA  THR A  74       3.171  -3.314   7.711  1.00  0.00              \nATOM     75  CA  VAL A  75       2.839  -0.160   5.564  1.00  0.00              \nATOM     76  CA  LEU A  76       5.654   1.304   3.565  1.00  0.00              \nATOM     77  CA  VAL A  77       5.703   4.968   2.812  1.00  0.00              \nATOM     78  CA  GLY A  78       7.904   6.286  -0.018  1.00  0.00              \nATOM     79  CA  PRO A  79       8.125   7.810  -3.516  1.00  0.00              \nATOM     80  CA  THR A  80       5.704   5.580  -5.479  1.00  0.00              \nATOM     81  CA  PRO A  81       3.725   6.808  -8.494  1.00  0.00              \nATOM     82  CA  VAL A  82       0.690   4.865  -7.241  1.00  0.00              \nATOM     83  CA  ASN A  83      -0.550   3.540  -3.858  1.00  0.00              \nATOM     84  CA  ILE A  84      -0.358  -0.121  -3.741  1.00  0.00              \nATOM     85  CA  ILE A  85      -2.121  -2.688  -1.572  1.00  0.00              \nATOM     86  CA  GLY A  86       0.042  -5.765  -1.620  1.00  0.00              \nATOM     87  CA  ARG A  87      -0.377  -9.379  -0.582  1.00  0.00              \nATOM     88  CA  ASN A  88       0.601  -8.760   2.990  1.00  0.00              \nATOM     89  CA  LEU A  89      -2.756  -7.096   3.533  1.00  0.00              \nATOM     90  CA  LEU A  90      -4.747  -8.593   0.720  1.00  0.00              \nATOM     91  CA  THR A  91      -4.374 -12.019   2.193  1.00  0.00              \nATOM     92  CA  GLN A  92      -5.709 -10.869   5.555  1.00  0.00              \nATOM     93  CA  ILE A  93      -8.842  -9.708   4.008  1.00  0.00              \nATOM     94  CA  GLY A  94      -9.344 -12.953   2.121  1.00  0.00              \nATOM     95  CA  CYS A  95      -8.756 -11.604  -1.351  1.00  0.00              \nATOM     96  CA  THR A  96      -8.410 -14.291  -4.017  1.00  0.00              \nATOM     97  CA  LEU A  97      -7.807 -14.532  -7.742  1.00  0.00              \nATOM     98  CA  ASN A  98     -10.614 -16.453  -9.376  1.00  0.00              \nATOM     99  CA  PHE A  99      -9.990 -18.166 -12.968  1.00  0.00              \nEND   ","type":"file","fallback":null,"addRepresentation":{"type":["cartoon"],"values":[{"color":"#FFFF00"}]},"setScale":1,"setRotation":[],"setPosition":[],"zoomMove":[]}],"superpose":[],"setRock":false,"setSpin":false,"stageParameters":{"backgroundColor":"white"}},"evals":[],"jsHooks":[]}</script>
+</div>
+</div>
+</section>
+
+</main>
+<!-- /main column -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>
