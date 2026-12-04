@@ -1,0 +1,144 @@
+---
+title: "Class 09: Structural Bioinformatics (pt 1.)"
+author: "Vesta Baumgartner"
+format: pdf
+---
+
+## Background
+
+The [PDB database](https://www.rcsb.org/) is the main repository of biomolecular data.
+
+We can "scrape" the PDB statistics data from https://www.rcsb.org/statistics/summary with the **datapasta** package.
+
+```{r, echo=FALSE}
+pdb <- data.frame(
+  stringsAsFactors = FALSE,
+       check.names = FALSE,
+           Molecular.Type = c("Protein (only)",
+                              "Protein/Oligosaccharide","Protein/NA",
+                              "Nucleic acid (only)","Other","Oligosaccharide (only)",
+                              "Total"),
+              Xray = c(184948, 10729, 9345, 3222, 178, 11, 208433),
+                EM = c(25926, 4048, 7539, 347, 27, 1, 37888),
+               NMR = c(12907, 34, 288, 1599, 35, 6, 14869),
+       Integrative = c(365L, 8L, 27L, 3L, 4L, 0L, 407L),
+  Multiple.methods = c(232L, 11L, 8L, 15L, 0L, 1L, 267L),
+           Neutron = c(86L, 1L, 0L, 3L, 0L, 0L, 90L),
+             Other = c(32L, 0L, 0L, 1L, 0L, 4L, 37L),
+             Total = c(224496, 14831, 17207, 5190, 244, 23, 261991)
+       )
+```
+
+```{r}
+pdb
+```
+
+> Q1. What percentage of structures in the PDB are solved by X-ray and Electron Microscopy?
+
+```{r}
+total.ind <- pdb$Molecular.Type == "Total"
+
+n.xray <- pdb$Xray[total.ind]
+n.em <- pdb$EM[total.ind]
+n.total <- pdb$Total[total.ind]
+
+round( n.xray/n.total * 100, 2)
+round( n.em/n.total * 100, 2)
+```
+
+> Q2. What percent of structures in the PDB are protein?
+
+```{r}
+total.protein <- pdb$Molecular.Type == "Protein (only)"
+
+n.protein <- pdb$Total[total.protein]
+round(n.protein/n.total*100,2)
+```
+
+> Q3. What percent of known protein sequences have known protein structures?
+
+```{r}
+round(224496/ 149430635 * 100, 2)
+```
+
+
+## Mol-star viewer
+
+An image from Mol-star of HIV-protease (or HIV-PR)
+
+![HIV-PR is a homo-dimer with two chains](1HSG.png)
+
+> Q4: Water molecules normally have 3 atoms. Why do we see just one atom per water molecule in this structure?
+
+We only see one atom per water molecule in this structure because the crystal structure we are viewing has a resolution of 1.9 angstroms. The diameter of a hydrogen atom is about 1.1 angstroms. This means that the resolution of the crystal structure is not high enough to capture the presence of the hydrogens. Oxygen is larger and is able to picked up in the crystal structure.
+
+> Q5: There is a critical “conserved” water molecule in the binding site. Can you identify this water molecule? What residue number does this water molecule have
+
+Water molecule #308 is the conserved water molecule in the binding site.
+
+![The catalytic ASP25 residues and all important active site water in relation to the inhibitor](1HSG_asp.png)
+
+
+
+## Reading structural data in R
+
+We can use the **bio3d package** to work with structural data in R:
+
+```{r}
+library(bio3d)
+
+hiv <- read.pdb("1hsg")
+hiv
+```
+
+```{r}
+head(hiv$atom)
+```
+
+```{r}
+pdbseq(hiv)
+```
+
+
+```{r}
+library(bio3d)
+
+hiv <- read.pdb("1hsg")
+hiv
+```
+
+
+```{r}
+head(hiv$atom)
+```
+
+
+```{r}
+#library(bio3dview)
+
+#view.pdb(hiv)
+```
+
+## Predict protein dynamics
+
+Let's predict the internal dynamics and flexibility of ADK:
+
+```{r}
+adk <- read.pdb("6s36")
+adk
+```
+
+```{r}
+m <- nma(adk)
+plot(m)
+```
+
+
+```{r}
+#mktrj(m, file="adk_dynamics.pdb")
+```
+
+```{r}
+#view.nma(m)
+```
+

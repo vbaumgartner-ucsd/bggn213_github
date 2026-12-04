@@ -1,0 +1,101 @@
+---
+title: "Class 9: Part 2, Comparative Structure Analysis"
+author: "Vesta Baumgartner"
+format: html
+---
+
+## Background
+
+Here we will perform PCA of protein structural data from the PDB.
+
+## Setup
+
+Load up the packages we will use
+
+```{r, warning=FALSE, message=FALSE}
+library(bio3d)
+library(ggplot2)
+library(msa)
+```
+
+
+## Getting a sequence
+
+We will start with a single sequence ID
+
+```{r}
+id <- "1ake_A"
+```
+
+```{r}
+aa <- get.seq(id)
+```
+
+```{r}
+aa
+```
+
+```{r}
+commented out so our class doesnt crash the website
+
+# b <- blast.pdb(aa)
+# hits <- plot(b)
+```
+
+```{r}
+hits <- NULL
+hits$pdb.id <- c('1AKE_A','6S36_A','6RZE_A','3HPR_A','1E4V_A','5EJE_A','1E4Y_A','3X2S_A','6HAP_A','6HAM_A','4K46_A','3GMT_A','4PZL_A')
+
+```
+
+
+```{r}
+# Download releated PDB files
+files <- get.pdb(hits$pdb.id, path="pdbs", split=TRUE, gzip=TRUE)
+```
+
+```{r}
+pdbs <- pdbaln(files, fit=T, exefile="msa")
+```
+
+```{r}
+library(bio3dview)
+
+view.pdbs(pdbs)
+```
+
+```{r}
+pc.xray <- pca(pdbs)
+plot(pc.xray)
+```
+
+```{r}
+plot(pc.xray, 1:2)
+```
+Each dot is a molecule in the protein family. The top right is an inhibited form.
+
+```{r}
+library(bio3dview)
+view.pca(pc.xray)
+```
+
+Write a wee movie (called a trajectory). This makes the file that you put into molstar.
+
+```{r}
+#mktrj(pc.xray, file = "pca_result.pdb")
+```
+
+
+```{r}
+
+pdb <- read.pdb("4q21")
+view.pdb("4q21")
+
+```
+
+```{r}
+cm <- cmap(pdb)
+```
+
+Class 11: using alphafold
+
