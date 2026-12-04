@@ -2,28 +2,25 @@
 my classwork from [BGGN213]() at UC San Diego.
 
 ## Contents
-Class 5: [Data viz with ggplot](class05/class05.pdf)
+Class 5: [Data viz with ggplot](class05/class05)
 
-Class 6: [R functions, CRAN and Bioconductor]()
+Class 6: [R functions, CRAN and Bioconductor](class06/classs06)
 
-Class 7: [Machine Learning pt. 1]()
+Class 7: [Machine learning pt. 1](class07/class07)
 
-Class 8: 
+Class 8: [Machine learning pt. 2](class08/class08)
 
-Class 9:
+Class 9: [Structural bioinformatics pt. 1](class09/class09)
 
-Class 10:
+Class 10: [PCA - Halloween candy mini project](class10/class10)
 
-Class 11:
+Class 11: [AlphaFold and structural prediction pt. 2](class11/class11)
 
-Class 12:
+Class 12: [Transcriptomics, RNA-Seq analysis, and the interpretation of gene lists](class12/class12)
 
-Class 13:
+Class 15: [Essential UNIX for bioinformatics](class15/class15)
 
-Class 14:
+Class 19: [Investigating pertussis resurgence mini project](class19/class19)
 
-Class 15:
 
-Class 16:
 
-Class 17:
