@@ -16,7 +16,7 @@ Class 10: [PCA - Halloween candy mini project](class10/class10)
 
 Class 11: [AlphaFold and structural prediction pt. 2](class11/class11)
 
-Class 12: [Transcriptomics, RNA-Seq analysis, and the interpretation of gene lists](class12/class12.html)
+Class 12: [Transcriptomics, RNA-Seq analysis, and the interpretation of gene lists](class12/class12.md)
 
 Class 15: [Essential UNIX for bioinformatics](class15/class15)
 
