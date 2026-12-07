@@ -1,7 +1,7 @@
 ---
 title: "Class19"
 author: "Vesta Baumgartner (TSN 200477701)"
-format: html
+format: pdf
 toc: true
 execute:
   warning: false
@@ -12,7 +12,7 @@ execute:
 
 Pertusis (a.k.a. whooping cough) us a lung infection caused by the bacteria *B. Pertussis*.
 
-Anyone of any age can become infected but it i most dangerous for infants under 1 year old.
+Anyone of any age can become infected but it is most dangerous for infants under 1 year old.
 
 ## Case numbers from the CDC
 
@@ -61,12 +61,20 @@ base_plot +
 
 
 ```
+
+Case numbers declined drastically after the wP vaccine was introduced in 1946. After the introduction of the aP vaccine in 1992, there was a slight increase in cases, which could be due to waning immunity or differences in vaccine efficacy. The roll-out of booster shots in 2005 may have helped to stabilize case numbers, but there are still fluctuations that could be influenced by various factors such as vaccine coverage, public health initiatives, and changes in reporting practices.
+
 >Q3. Describe in your own words what happened after the introduction of the aP vaccine? Do you have a possible explanation for the observed trend? Discuss this with your classmates and/or instructor.
 
-FINISH THIS - see photo from phone
+After the introduction of the first aP vaccine in 1992, pertussis cases actually started increasing. This could be due to the following factors (listed in no particular order):
 
+1. more sensitive PCR-based testing,
+2. vaccination hesitancy
+3. bacterial evolution (resulting in the vaccines no longer providing immunity to the bacteria)
+4. **waning of immunity** in adolescents originally primed as infants with the newer aP vaccine as compared to the older wP vaccine.
   
-[Why dies aP induced protection wane faster than wP induced protection? What is missing and how can we add it back?]{.underline}
+**N.B. Key question for the field**:
+[Why does aP induced protection wane faster than wP induced protection? What is missing and how can we add it back?]{.underline}
 
 ## CMI-PB
 
@@ -163,7 +171,7 @@ meta <-inner_join(subject, specimen)
 head(meta)
 ```
 
->Q11. Now using the same procedure join meta with titer data so we can further analyze this data in terms of time of visit aP/wP, male/female etc.
+>Now using the same procedure join meta with titer data so we can further analyze this data in terms of time of visit aP/wP, male/female etc.
 
 ```{r}
 titer <- read_json("http://cmi-pb.org/api/v5_1/plasma_ab_titer",
@@ -173,17 +181,25 @@ abdata <- inner_join(meta, titer)
 dim(abdata)
 ```
 
+>Q11. How many specimens (i.e. entries in abdata) do we have for each isotype?)
+
+```{r}
+length(unique(abdata$specimen_id))
+```
+
+>Q12. What are the different $dataset values in abdata and what do you notice about the number of rows for the number of rows for the most "recent" dataset?
+
 ```{r}
 head(abdata)
 ```
 
->Q12. How many specimens (i.e. entries in abdata) do we have for each isotype? 
+
 
 ```{r}
 table(abdata$isotype)
 ```
 
->Q13. How many differnet antigens?
+>How many different antigens?
 
 ```{r}
 table(abdata$antigen)
@@ -204,12 +220,14 @@ igg <- abdata |>
   filter(isotype == "IgG")
 ```
 
+>Q13. Complete the following code to make a summary boxplot of Ab titer levels (MFI) for all antigens:
+
 ```{r}
 ggplot(igg)+
   aes(MFI_normalised, antigen) +
   geom_boxplot()
 ```
->Q. Is there any obvioius difference between aP and wP folks?
+> Is there any obvioius difference between aP and wP folks?
 
 ```{r}
 ggplot(igg)+
@@ -226,6 +244,7 @@ ggplot(igg)+
 ```
 
 What about over time - we can faucet by visit:
+
 >Q14. What antigens show differences in the level of IgG antibody titers recognizing them over time? Why these and not others? To help address this question you can modify your simple boxplot code above to facet by visit (i.e. a proxy for the time of sample collection) and limit the x-axis to 0-75 MFI units.
 
 ```{r}
@@ -235,12 +254,13 @@ ggplot(igg)+
   facet_wrap(vars(visit), nrow = 2) +
   xlim(c(0, 45))
 ```
+The antigens that show differences in the level of IgG antibody titers over time are PT, FHA, FIM2/3 and PRN. These antigens are components of the pertussis vaccine and are known to elicit strong immune responses. The differences observed may be due to variations in the immune response elicited by the aP and wP vaccines, as well as individual variability in immune responses among subjects. 
 
->Q15. Filter to pull out only two specific antigens for analysis and create a boxplot for each. You can chose any you like. Below I picked a “control” antigen (“OVA”, that is not in our vaccines) and a clear antigen of interest (“FIM2/3”, one of the key virulence factors produced by the bacterium B. pertussis).
+>Q15. Filter to pull out only two specific antigens for analysis and create a boxplot for each. You can chose any you like. 
 
 ```{r}
 igg |>
-  filter(antigen %in% c("FIM2/3", "OVA", "PT", "FIM2/3", "FHA")) |>
+  filter(antigen %in% c("OVA", "FHA")) |>
   filter(visit %in% c(1:8)) |>
   ggplot() +
     aes(MFI_normalised, antigen, col=infancy_vac) +
@@ -304,28 +324,6 @@ abdata |>
 
 
 
-```{r}
-abdata |> 
-  filter(dataset == "2021_dataset") |> 
-  filter(isotype == "IgG") |>
-  filter(antigen == "PT") |>
-  ggplot() +
-    aes(x = planned_day_relative_to_boost,
-        y = MFI_normalised,
-        col = infancy_vac,
-        group = subject_id) +
-    geom_point() +
-    geom_line() +
-    # average line for each vaccine type (aP and wP), thicker than the subject lines
-    stat_summary(aes(group = infancy_vac),
-                 fun = mean,
-                 geom = "line",
-                 linewidth = 2) +
-    geom_vline(xintercept = 0, linetype = "dashed") +
-    geom_vline(xintercept = 14, linetype = "dashed") +
-    labs(title = "2021 dataset IgG PT",
-         subtitle = "Dashed lines indicate day 0 (pre-boost) and 14 (apparent peak levels)")
-```
 
 
 
