@@ -10,7 +10,7 @@ Class 7: [Machine learning pt. 1](class07/class07)
 
 Class 8: [Machine learning pt. 2](class08/class08)
 
-Class 9: [Structural bioinformatics pt. 1](class09/class09)
+Class 9: [Structural bioinformatics pt. 1](class09/class09_pt1)
 
 Class 10: [PCA - Halloween candy mini project](class10/class10)
 
